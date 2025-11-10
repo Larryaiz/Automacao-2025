@@ -1,7 +1,7 @@
 # language: pt
-Funcionalidade: Acessar o site do Instituto Joga Junto pelo Google
+Funcionalidade: Enviar uma mensagem no WhatsApp
 
-  Cenário: Usuário realiza a busca e acessa o site com sucesso
-    Dado que o navegador Microsoft Edge está aberto
-    Quando eu pesquisar por "Instituto Joga Junto" no Google
-    Então devo ver o site do Instituto aberto com sucesso
+  Cenário: Enviar uma mensagem simples
+    Dado que o navegador Microsoft Edge está aberto no WhatsApp Web
+    Quando eu pesquisar pelo contato "Anotações leroleroê"
+    Então devo enviar a mensagem "Olá humanos, está é uma mensagem por robô e nós viemos dominar o mundo beep boop bzzz"

@@ -1,37 +1,41 @@
-from behave import given, when, then
-from selenium.webdriver import Edge
-from selenium.webdriver.edge.options import Options
-from selenium.webdriver.common.by import By
-from selenium.webdriver.common.keys import Keys
+#bibliotecas e funções
+from behave import given, when, then #dado, quando, então
+from selenium.webdriver import Edge #navegador edge
+from selenium.webdriver.edge.options import Options #opçoes do navegador
+from selenium.webdriver.common.by import By #tipos de seletores pra achar coisas
+from selenium.webdriver.common.keys import Keys #teclas
 import time
 
-# utilitário: tenta encontrar um elemento por várias XPaths com polling (sem WebDriverWait)
 def find_first(driver, xpaths, timeout=10, interval=0.5):
-    end = time.time() + timeout
-    while time.time() < end:
-        for xp in xpaths:
+    end = time.time() + timeout #tempo limite p/ desistir
+    while time.time() < end: #enquanto não passar
+        for xp in xpaths: #pra cada xpath
             try:
-                elems = driver.find_elements(By.XPATH, xp)
-                if elems:
-                    return elems[0]
+                elems = driver.find_elements(By.XPATH, xp) 
+                if elems: #se encontrou pelo menos um elemento
+                    return elems[0] #retorna o primeiro
             except Exception:
-                continue
-        time.sleep(interval)
-    return None
+                continue #se falhar tenta o próximo
+        time.sleep(interval) #espera e tenta novamente
+    return None #se n encontrar nada dentro do tempo, volta vazio
+
+#resumo: é pra procurar elementos caçando no meio das xpaths. E xpath é uma linguagem de caminho p/ achar coisa em HTML/XML
+#//div -> acha <div>
+#//span[@title="blabla"] -> acha <span> com atributo title no valor blabla
+#//div[@class='meu-estilo']/button → “procura um button dentro de uma div com aquela classe
 
 @given("que o navegador Microsoft Edge está aberto no WhatsApp Web")
 def step_open_whatsapp(context):
-    options = Options()
-    options.add_argument("--start-maximized")
-    options.add_argument("--disable-blink-features=AutomationControlled")
-    options.add_experimental_option("excludeSwitches", ["enable-logging"])
+    options = Options() #cria as conf do edge
+    options.add_argument("--start-maximized") #abre maximizado
+    options.add_argument("--disable-blink-features=AutomationControlled") #impede sites detectarem automação
+    options.add_experimental_option("excludeSwitches", ["enable-logging"]) #oculta mensagens desnecessárias
 
-    context.driver = Edge(options=options)
-    context.driver.get("https://web.whatsapp.com/")
+    context.driver = Edge(options=options) #abre o navegador com as confs
+    context.driver.get("https://web.whatsapp.com/") #abre o zap
 
     print("⏳ Abrindo WhatsApp Web. Se precisar escanear o QR, faça agora no celular.")
-    # tempo generoso pra carregar mensagens se já estiver logada (ajusta se quiser)
-    time.sleep(10)
+    time.sleep(10) #tempo p/ carregar tudo
     print("🟢 Continuando execução (aumente sleep se a lista de chats ainda não carregou).")
 
 @when('eu pesquisar pelo contato "{contato}"')
@@ -39,7 +43,7 @@ def step_search_contact(context, contato):
     driver = context.driver
     print(f"🔎 Procurando contato: {contato!r}")
 
-    # possíveis XPaths para a caixa de busca / input contenteditable
+    # possíveis XPaths para a caixa de busca. Aparentement o zap muda com frequência
     search_xpaths = [
         # tentativas comuns (ordem: mais prováveis primeiro)
         "//div[@contenteditable='true' and @data-tab='3']",
@@ -47,7 +51,7 @@ def step_search_contact(context, contato):
         "//div[@contenteditable='true' and contains(@class,'copyable-text')]", 
         "//div[@contenteditable='true']"
     ]
-    campo_busca = find_first(driver, search_xpaths, timeout=12)
+    campo_busca = find_first(driver, search_xpaths, timeout=12) #função auxiliar p/ achar caixa de busca
     if not campo_busca:
         raise AssertionError("Não localizei a caixa de busca do WhatsApp Web. Abra o DevTools e inspecione.")
     print("📍 Caixa de busca localizada. Limpando e digitando o nome...")
@@ -55,18 +59,18 @@ def step_search_contact(context, contato):
     campo_busca.send_keys(Keys.CONTROL, "a")
     campo_busca.send_keys(Keys.DELETE)
     time.sleep(0.3)
-    campo_busca.send_keys(contato)
-    time.sleep(2)
+    campo_busca.send_keys(contato) #digita o nome >EXATO<
+    time.sleep(2) #espera o resultado
 
-    # procurar o span[@title=nome] — esse é o seletor mais direto para nomes exatos (contatos/grupos)
+    #agora caça o contato pelo atributo title
     contato_xpath_variants = [
-        f"//span[@title={repr(contato)}]",  # exato
+        f"//span[@title={repr(contato)}]",  #exato
         f"//div[@role='option']//span[@title={repr(contato)}]",  # alternativa
-        f"//div[contains(@class,'_2aBzC')]//span[@title={repr(contato)}]"  # fallback (classes mudam)
+        f"//div[contains(@class,'_2aBzC')]//span[@title={repr(contato)}]"  #fallback (classes mudam)
     ]
     contato_elem = find_first(driver, contato_xpath_variants, timeout=6)
     if not contato_elem:
-        # debug: listar alguns títulos encontrados pra você comparar
+        #debug: listar alguns títulos encontrados pra você comparar
         spans = driver.find_elements(By.XPATH, "//span[@title]")
         titles = [s.get_attribute("title") for s in spans[:30]]
         print("⚠️ Contato não encontrado. Alguns titles atuais (primeiros 30):")
@@ -101,3 +105,6 @@ def step_send_message(context, mensagem):
     print(f"✅ Mensagem enviada: {mensagem!r}")
     time.sleep(1)
     context.driver.quit()
+
+#Aparentemente burlar CAPTCHA é mal visto. Dá pra usar um "user-data-dir" pra manter login e diminuir as vezes dessa chatice. Diminiuir comportamentos roboticos e sei lá, investigar API'S
+#OBS: sou eu, Grazi, que estou fazendo esses comentários. Olá povo
